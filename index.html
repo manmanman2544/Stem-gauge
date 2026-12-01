@@ -57,11 +57,15 @@ ol{margin:0;padding-left:20px;font-size:15px}
     <label for="zoom" class="note">ซูม</label>
     <input id="zoom" type="range" min="1" max="5" step="0.1" value="1">
   </div>
+  <div class="row">
+    <label for="circ" class="note">ขนาดวงกลม</label>
+    <input id="circ" type="range" min="35" max="95" step="0.5" value="80">
+  </div>
 
   <section class="panel">
     <h2>วิธีตรวจ</h2>
     <ol>
-      <li>ขยับมือถือหรือซูม ให้ขอบลูกบอลทับวงกลมพอดี</li>
+      <li>กด หยุดภาพ แล้วเลื่อนแถบขนาดวงกลม และลากปุ่มสี่เหลี่ยมใต้วงกลม ให้วงกลมทับขอบลูกบอลพอดี</li>
       <li>ลากแถบขาวด้านขวา ให้เส้นขาวทับขอบบนของร่อง</li>
       <li>ดูว่าขอบล่างของร่องตรงกับเส้นสีของรุ่นไหน</li>
       <li>ลากปุ่มใต้วงแหวนไปวางที่รู เพื่อเทียบขนาดรู</li>
@@ -99,7 +103,7 @@ const $=id=>document.getElementById(id);
 const vid=$('vid'),ov=$('ov'),g=ov.getContext('2d');
 const MC={1:'#ff5a4a',2:'#ffd23f',3:'#3ddc84'};
 let S=300,dpr=1,track=null,hwZoom=null;
-let models={1:null,2:null,3:null},gauge={y:.42,hx:.5,hy:.47},teach={on:false,m:1,w:16,h:7};
+let models={1:null,2:null,3:null},gauge={y:.42,hx:.5,hy:.47,cx:.5,cy:.5},teach={on:false,m:1,w:16,h:7};
 try{const s=JSON.parse(localStorage.getItem('stemLive')||'null');if(s&&'1' in s)models=s}catch(e){}
 function keep(){try{localStorage.setItem('stemLive',JSON.stringify(models))}catch(e){}}
 function say(t){$('msg').textContent=t;$('msg').style.display=t?'block':'none'}
@@ -124,16 +128,17 @@ function label(t,x,y,col){
   g.font='600 15px sans-serif';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.75)';
   g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y);
 }
-const D=()=>.8*S;
+let circ=.8;const D=()=>circ*S;
 function handles(){
-  const h=[{k:'top',x:S-20,y:gauge.y*S},{k:'hole',x:gauge.hx*S,y:gauge.hy*S+46}];
+  const h=[{k:'circ',x:gauge.cx*S,y:gauge.cy*S+D()/2},{k:'top',x:S-20,y:gauge.y*S},{k:'hole',x:gauge.hx*S,y:gauge.hy*S+46}];
   if(teach.on)h.push({k:'teach',x:S-58,y:gauge.y*S+teach.w/100*D()});
   return h;
 }
 function draw(){
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
-  const R=D()/2,x1=S/2-R,x2=S/2+R,ty=gauge.y*S;
-  ring(S/2,S/2,R,'#ffffff');
+  const R=D()/2,cx=gauge.cx*S,cy=gauge.cy*S,x1=cx-R,x2=cx+R,ty=gauge.y*S;
+  ring(cx,cy,R,'#ffffff');
+  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(cx-12,cy+R-12,24,24);g.fillStyle='#ffffff';g.fillRect(cx-10,cy+R-10,20,20);
   line(x1,ty,S-36,ty,'#ffffff');tab(S-20,ty,'#ffffff');
   for(const k of [1,2,3]){
     const m=models[k];if(!m||(teach.on&&teach.m===k))continue;
@@ -182,6 +187,7 @@ ov.addEventListener('pointermove',e=>{
   if(!drag)return;const p=pos(e),x=p.x+drag.ox,y=p.y+drag.oy;
   if(drag.k==='top')gauge.y=Math.max(.05,Math.min(.9,y/S));
   else if(drag.k==='hole'){gauge.hx=Math.max(.05,Math.min(.95,x/S));gauge.hy=Math.max(.05,Math.min(.85,(y-46)/S))}
+  else if(drag.k==='circ'){gauge.cx=Math.max(.1,Math.min(.9,x/S));gauge.cy=Math.max(.1,Math.min(.9,(y-D()/2)/S))}
   else if(drag.k==='teach')teach.w=Math.max(1,Math.min(70,(y-gauge.y*S)/D()*100));
   draw();
 });
@@ -211,6 +217,7 @@ function setZoom(){
 }
 $('start').onclick=start;
 $('zoom').oninput=setZoom;
+$('circ').oninput=()=>{circ=parseFloat($('circ').value)/100;draw();table()};
 $('freeze').onclick=()=>{
   const on=$('freeze').getAttribute('aria-pressed')!=='true';
   $('freeze').setAttribute('aria-pressed',on);$('freeze').textContent=on?'เล่นภาพต่อ':'หยุดภาพ';
