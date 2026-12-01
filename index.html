@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เกจร่อง stem แบบกล้องสด</title>
+<style>
+:root{
+  /* layout: one phone column — live camera stage with gauge lines on top, controls below. single dark theme by choice */
+  --bg:#11161b; --panel:#1b232b; --ink:#e8edf1; --muted:#9aa7b4; --line:#33404c; --accent:#58b4e6;
+  --m1:#ff5a4a; --m2:#ffd23f; --m3:#3ddc84;
+  --font:"Noto Sans Thai","Leelawadee UI","Thonburi",Tahoma,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.55}
+main{max-width:520px;margin:0 auto;padding:14px 16px 40px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:20px;font-weight:600;margin:0}
+h2{font-size:16px;font-weight:600;margin:0 0 8px}
+p{margin:0}
+.note{color:var(--muted);font-size:14px}
+.stage{position:relative;aspect-ratio:1/1;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
+#ov{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(0,0,0,.7);padding:8px 10px;border-radius:8px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-size:15px;padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#06202e;font-weight:600}
+button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{flex:1;min-width:140px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.panel h2{margin:0}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:400;font-size:13px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+ol{margin:0;padding-left:20px;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+  <h1>เกจร่อง stem แบบกล้องสด</h1>
+
+  <div class="stage">
+    <video id="vid" playsinline muted autoplay></video>
+    <canvas id="ov"></canvas>
+    <div id="msg">กด เปิดกล้อง แล้วอนุญาตให้ใช้กล้องหลัง</div>
+  </div>
+
+  <div class="row">
+    <button id="start" class="primary" type="button">เปิดกล้อง</button>
+    <button id="freeze" type="button" aria-pressed="false">หยุดภาพ</button>
+  </div>
+  <div class="row">
+    <label for="zoom" class="note">ซูม</label>
+    <input id="zoom" type="range" min="1" max="5" step="0.1" value="1">
+  </div>
+
+  <section class="panel">
+    <h2>วิธีตรวจ</h2>
+    <ol>
+      <li>ขยับมือถือหรือซูม ให้ขอบลูกบอลทับวงกลมพอดี</li>
+      <li>ลากแถบขาวด้านขวา ให้เส้นขาวทับขอบบนของร่อง</li>
+      <li>ดูว่าขอบล่างของร่องตรงกับเส้นสีของรุ่นไหน</li>
+      <li>ลากปุ่มใต้วงแหวนไปวางที่รู เพื่อเทียบขนาดรู</li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <h2>ตั้งค่ารุ่น (ทำครั้งเดียว)</h2>
+    <div class="row">
+      <button type="button" data-m="1" aria-pressed="true">รุ่น 1</button>
+      <button type="button" data-m="2" aria-pressed="false">รุ่น 2</button>
+      <button type="button" data-m="3" aria-pressed="false">รุ่น 3</button>
+      <button id="teach" type="button" aria-pressed="false">เริ่มตั้งค่า</button>
+    </div>
+    <p class="note" id="teachNote">เลือกรุ่น กด เริ่มตั้งค่า ส่องลูกบอลรุ่นนั้น กด หยุดภาพ แล้วลากแถบสีให้เส้นทับขอบล่างของร่อง</p>
+    <div class="row">
+      <label for="hole" class="note">ขนาดวงแหวนรู</label>
+      <input id="hole" type="range" min="2" max="25" step="0.1" value="7">
+    </div>
+    <div class="row">
+      <button id="save" class="primary" type="button">บันทึกค่ารุ่นนี้</button>
+      <button id="clear" type="button">ลบค่ารุ่นนี้</button>
+    </div>
+    <table>
+      <thead><tr><th>รุ่น</th><th>ร่อง</th><th>รู</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <p class="note" id="gapNote"></p>
+    <p class="note">ค่าเป็นเปอร์เซ็นต์ของขนาดลูกบอล เก็บไว้ในมือถือเครื่องนี้เท่านั้น</p>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const vid=$('vid'),ov=$('ov'),g=ov.getContext('2d');
+const MC={1:'#ff5a4a',2:'#ffd23f',3:'#3ddc84'};
+let S=300,dpr=1,track=null,hwZoom=null;
+let models={1:null,2:null,3:null},gauge={y:.42,hx:.5,hy:.47},teach={on:false,m:1,w:16,h:7};
+try{const s=JSON.parse(localStorage.getItem('stemLive')||'null');if(s&&'1' in s)models=s}catch(e){}
+function keep(){try{localStorage.setItem('stemLive',JSON.stringify(models))}catch(e){}}
+function say(t){$('msg').textContent=t;$('msg').style.display=t?'block':'none'}
+
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);S=ov.clientWidth||300;
+  ov.width=ov.height=Math.round(S*dpr);draw();
+}
+function line(x1,y1,x2,y2,col,dash){
+  g.setLineDash(dash||[]);
+  g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.6)';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+  g.lineWidth=2;g.strokeStyle=col;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
+}
+function ring(x,y,r,col){
+  g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.6)';g.beginPath();g.arc(x,y,r,0,7);g.stroke();
+  g.lineWidth=2;g.strokeStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
+}
+function tab(x,y,col){
+  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-17,y-12,34,24);g.fillStyle=col;g.fillRect(x-15,y-10,30,20);
+}
+function label(t,x,y,col){
+  g.font='600 15px sans-serif';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.75)';
+  g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y);
+}
+const D=()=>.8*S;
+function handles(){
+  const h=[{k:'top',x:S-20,y:gauge.y*S},{k:'hole',x:gauge.hx*S,y:gauge.hy*S+46}];
+  if(teach.on)h.push({k:'teach',x:S-58,y:gauge.y*S+teach.w/100*D()});
+  return h;
+}
+function draw(){
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
+  const R=D()/2,x1=S/2-R,x2=S/2+R,ty=gauge.y*S;
+  ring(S/2,S/2,R,'#ffffff');
+  line(x1,ty,S-36,ty,'#ffffff');tab(S-20,ty,'#ffffff');
+  for(const k of [1,2,3]){
+    const m=models[k];if(!m||(teach.on&&teach.m===k))continue;
+    const y=ty+m.w/100*D();line(x1,y,x2,y,MC[k],[10,6]);label(String(k),x1-14,y,MC[k]);
+    ring(gauge.hx*S,gauge.hy*S,m.h/100*D()/2,MC[k]);
+  }
+  if(teach.on){
+    const y=ty+teach.w/100*D(),c=MC[teach.m];
+    line(x1,y,S-74,y,c);tab(S-58,y,c);label(String(teach.m),x1-14,y,c);
+    ring(gauge.hx*S,gauge.hy*S,teach.h/100*D()/2,c);
+  }
+  const hx=gauge.hx*S,hy=gauge.hy*S;
+  line(hx,hy+22,hx,hy+36,'#ffffff');
+  g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.arc(hx,hy+46,12,0,7);g.fill();
+  g.fillStyle='#ffffff';g.beginPath();g.arc(hx,hy+46,10,0,7);g.fill();
+}
+function table(){
+  const tb=$('tb');tb.textContent='';
+  for(const k of [1,2,3]){
+    const m=models[k],tr=document.createElement('tr');
+    const td0=document.createElement('td'),dot=document.createElement('span');
+    dot.className='dot';dot.style.background=MC[k];td0.appendChild(dot);td0.appendChild(document.createTextNode('รุ่น '+k));
+    tr.appendChild(td0);
+    for(const t of [m?m.w.toFixed(1)+'%':'ยังไม่ตั้ง',m?m.h.toFixed(1)+'%':'–']){
+      const td=document.createElement('td');td.textContent=t;tr.appendChild(td)}
+    tb.appendChild(tr);
+  }
+  const out=[];
+  for(const [a,b] of [[1,2],[1,3],[2,3]]){
+    if(!models[a]||!models[b])continue;
+    const dw=Math.abs(models[a].w-models[b].w),px=dw/100*D();
+    out.push('รุ่น '+a+' กับ '+b+': เส้นร่องห่างกัน '+dw.toFixed(1)+'% (ราว '+px.toFixed(0)+' จุดบนจอ) '+(dw>=2?'แยกได้ชัด':dw>=1?'ก้ำกึ่ง':'แยกยาก'));
+  }
+  $('gapNote').textContent=out.join(' · ');
+}
+
+let drag=null;
+const pos=e=>{const r=ov.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+ov.addEventListener('pointerdown',e=>{
+  try{ov.setPointerCapture(e.pointerId)}catch(_){}
+  const p=pos(e);let best=null,bd=38;
+  for(const h of handles()){const d=Math.hypot(h.x-p.x,h.y-p.y);if(d<bd){bd=d;best=h}}
+  if(best)drag={k:best.k,ox:best.x-p.x,oy:best.y-p.y};
+});
+ov.addEventListener('pointermove',e=>{
+  if(!drag)return;const p=pos(e),x=p.x+drag.ox,y=p.y+drag.oy;
+  if(drag.k==='top')gauge.y=Math.max(.05,Math.min(.9,y/S));
+  else if(drag.k==='hole'){gauge.hx=Math.max(.05,Math.min(.95,x/S));gauge.hy=Math.max(.05,Math.min(.85,(y-46)/S))}
+  else if(drag.k==='teach')teach.w=Math.max(1,Math.min(70,(y-gauge.y*S)/D()*100));
+  draw();
+});
+const end=()=>{drag=null};
+ov.addEventListener('pointerup',end);ov.addEventListener('pointercancel',end);
+
+async function start(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    say('เปิดกล้องไม่ได้: ต้องเปิดหน้านี้จากลิงก์ที่ขึ้นต้นด้วย https');return}
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    vid.srcObject=st;await vid.play();track=st.getVideoTracks()[0];
+    const caps=track.getCapabilities?track.getCapabilities():{};
+    hwZoom=caps.zoom&&caps.zoom.max>caps.zoom.min?caps.zoom:null;
+    say('');$('start').textContent='กล้องเปิดอยู่';setZoom();
+  }catch(err){
+    say(err&&err.name==='NotAllowedError'?'ยังไม่ได้อนุญาตให้ใช้กล้อง: เปิดสิทธิ์กล้องให้เว็บนี้ในการตั้งค่าเบราว์เซอร์ แล้วกด เปิดกล้อง อีกครั้ง':'เปิดกล้องไม่ได้: '+(err&&err.name||'ไม่ทราบสาเหตุ')+' ลองปิดแอปอื่นที่ใช้กล้องอยู่');
+  }
+}
+function setZoom(){
+  const z=parseFloat($('zoom').value);
+  if(track&&hwZoom){
+    const hz=Math.min(hwZoom.max,hwZoom.min*z);
+    track.applyConstraints({advanced:[{zoom:hz}]}).catch(()=>{});
+    vid.style.transform='scale('+Math.max(1,z*hwZoom.min/hz)+')';
+  }else vid.style.transform='scale('+z+')';
+}
+$('start').onclick=start;
+$('zoom').oninput=setZoom;
+$('freeze').onclick=()=>{
+  const on=$('freeze').getAttribute('aria-pressed')!=='true';
+  $('freeze').setAttribute('aria-pressed',on);$('freeze').textContent=on?'เล่นภาพต่อ':'หยุดภาพ';
+  if(on)vid.pause();else vid.play().catch(()=>{});
+};
+function pick(m){
+  teach.m=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m));
+  if(models[m]){teach.w=models[m].w;teach.h=models[m].h;$('hole').value=teach.h}
+  draw();
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>pick(+b.dataset.m));
+$('teach').onclick=()=>{
+  teach.on=!teach.on;$('teach').setAttribute('aria-pressed',teach.on);
+  $('teach').textContent=teach.on?'จบการตั้งค่า':'เริ่มตั้งค่า';draw();
+};
+$('hole').oninput=()=>{teach.h=parseFloat($('hole').value);if(!teach.on)$('teach').click();else draw()};
+$('save').onclick=()=>{
+  models[teach.m]={w:+teach.w.toFixed(2),h:+teach.h.toFixed(2)};keep();table();draw();
+  $('teachNote').textContent='บันทึกรุ่น '+teach.m+' แล้ว: ร่อง '+teach.w.toFixed(1)+'% รู '+teach.h.toFixed(1)+'%';
+};
+$('clear').onclick=()=>{models[teach.m]=null;keep();table();draw();$('teachNote').textContent='ลบค่ารุ่น '+teach.m+' แล้ว'};
+window.addEventListener('resize',()=>{resize();table()});
+resize();table();
+</script>
+</body>
+</html>
